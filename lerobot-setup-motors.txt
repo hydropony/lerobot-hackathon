@@ -1,0 +1,457 @@
+sudo chmod 666 /dev/ttyACM0
+sudo chmod 666 /dev/ttyACM1
+sudo chmod 666 /dev/ttyACM2
+sudo chmod 666 /dev/ttyACM3
+
+lerobot-setup-motors \
+    --robot.type=so101_follower \
+    --robot.port=/dev/ttyACM1
+
+lerobot-calibrate \
+    --robot.type=so101_follower \
+    --robot.port=/dev/ttyACM0 \
+    --robot.id=follower_arm_blue
+
+lerobot-setup-motors \
+    --teleop.type=so101_leader \
+    --teleop.port=/dev/ttyACM0
+
+lerobot-calibrate \
+    --teleop.type=so101_leader \
+    --teleop.port=/dev/ttyACM1 \
+    --teleop.id=leader_arm_blue
+
+lerobot-teleoperate \
+    --robot.type=so101_follower \
+    --robot.port=/dev/ttyACM0 \
+    --robot.id=follower_arm_black \
+    --teleop.type=so101_leader \
+    --teleop.port=/dev/ttyACM1 \
+    --teleop.id=leader_arm_blue
+
+lerobot-find-port
+
+ffplay -input_format mjpeg /dev/video2
+
+leader_arm_black
+
+ls /dev/video*
+
+
+
+Teleoperate with visualising the cameras:
+
+lerobot-teleoperate \
+    --robot.type=so101_follower \
+    --robot.port=/dev/ttyACM0 \
+    --robot.id=follower_arm_black \
+    --robot.cameras="{ up: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}, black: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}}" \
+    --teleop.type=so101_leader \
+    --teleop.port=/dev/ttyACM1 \
+    --teleop.id=leader_arm_blue \
+    --display_data=true
+
+lerobot-record \
+    --robot.type=so101_follower \
+    --robot.port=/dev/ttyACM0 \
+    --robot.id=follower_arm_black \
+    --robot.cameras="{ up: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}, black: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}}" \
+    --teleop.type=so101_leader \
+    --teleop.port=/dev/ttyACM1 \
+    --teleop.id=leader_arm_blue \
+    --display_data=true \
+    --dataset.repo_id=${HF_USER}/act_test_cup1 \
+    --dataset.num_episodes=10 \
+    --dataset.single_task="Grab the wooden block and put it into a cup" \
+    --display_data=true
+
+--------------------
+Camera #1:
+  Name: OpenCV Camera @ /dev/video2
+  Type: OpenCV
+  Id: /dev/video2
+  Backend api: V4L2
+  Default stream profile:
+    Format: 0.0
+    Fourcc: YUYV
+    Width: 640
+    Height: 480
+    Fps: 30.0
+--------------------
+
+HF_USER=$(hf auth whoami | awk -F': *' 'NR==1 {print $2}')
+echo $HF_USER
+
+~/.cache/huggingface/lerobot/{repo-id}
+
+lerobot-train \
+  --dataset.repo_id=hydropony/act_test1 \
+  --policy.type=act \
+  --output_dir=outputs/train/act_test1 \
+  --job_name=act_test1 \
+  --policy.device=cuda \
+  --wandb.enable=true \
+  --policy.repo_id=hydropony/act_test1 \
+  --config_path=outputs/train/act_test1/checkpoints/last/train_config.json \
+  --resume=True
+
+lerobot-record \
+  --robot.type=so101_follower \
+  --robot.port=/dev/ttyACM0 \
+  --robot.id=follower_arm_black \
+  --robot.cameras="{ up: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}, black: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}}" \
+  --display_data=true \
+  --dataset.repo_id=hydropony/eval_act_test1 \
+  --dataset.num_episodes=5 \
+  --dataset.single_task="Grab the wooden block and lift it in the air" \
+  --policy.path=outputs/train/act_test1/checkpoints/last/pretrained_model \
+  --dataset.push_to_hub=false
+
+lerobot-record \                                                                                                                             
+  --robot.type=so101_follower \                                                                                                                                                     
+  --robot.port=/dev/ttyACM0 \                                                                                                                                                       
+  --robot.id=follower_arm_black \                                                                                                                                                             
+  --robot.cameras="{up: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}, black: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480,    
+  fps: 30}}" \                                                                                                                                                                          
+  --display_data=true \                                                                                                                                                             
+  --dataset.repo_id=hydropony/eval_act_test1 \                                                                                                                                      
+  --dataset.push_to_hub=false \                                                                                                                                                     
+  --dataset.num_episodes=5 \                                                                                                                                                        
+  --dataset.single_task="Grab the wooden block and lift it in the air" \
+  --policy.path=/home/golubmik/outputs/train/act_test1/checkpoints/last/pretrained_model
+
+bi_so_follower
+
+
+GPU:
+lerobot-train \
+  --dataset.repo_id=hydropony/act_test_cup1 \
+  --policy.type=act \
+  --output_dir=outputs/train/hydropony/act_test_cup1 \
+  --job_name=job_act_test_cup1 \
+  --policy.device=cuda \
+  --policy.use_amp=true \
+  --batch_size=64 \
+  --steps=100000 \
+  --save_freq=1000 \
+  --log_freq=70 \
+  --eval_freq=5000 \
+  --wandb.enable=true \
+  --policy.repo_id=hydropony/act_test_cup1
+
+# On your local machine
+scp -r root@95.216.229.229:~/lerobot/outputs/train/hydropony/act_test_cup1/checkpoints/last/pretrained_model ./pretrained_model
+scp -r root@95.216.229.229:~/outputs/train/bimanual_banana_1cam/checkpoints/30000/pretrained_model/ ./model_banana_1cam_1pos
+kl_weight: 10.0
+
+-----------------------------------------------------
+DOUBLE TROUBLE:
+leader_arm_blue: /dev/ttyACM2
+leader_arm_black: /dev/ttyACM0
+follower_arm_blue: /dev/ttyACM0
+follower_arm_black: /dev/ttyACM2
+black cam: /dev/video2
+blue cam: /dev/video6
+top cam: /dev/video4
+
+lerobot-calibrate \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM1 \
+  --robot.right_arm_config.port=/dev/ttyACM3 \
+  --robot.id=bimanual_follower
+
+lerobot-calibrate \
+  --teleop.type=bi_so_leader \
+  --teleop.left_arm_config.port=/dev/ttyACM0 \
+  --teleop.right_arm_config.port=/dev/ttyACM2 \
+  --teleop.id=bimanual_leader
+
+lerobot-teleoperate \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM1 \
+  --robot.right_arm_config.port=/dev/ttyACM3 \
+  --robot.id=bimanual_follower \
+  --teleop.type=bi_so_leader \
+  --teleop.left_arm_config.port=/dev/ttyACM0 \
+  --teleop.right_arm_config.port=/dev/ttyACM2 \
+  --teleop.id=bimanual_leader \
+  --robot.left_arm_config.cameras="{top: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}}" \
+  --display_data=true
+
+# add more to banana
+lerobot-record \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM1 \
+  --robot.right_arm_config.port=/dev/ttyACM3 \
+  --robot.id=bimanual_follower \
+  --robot.left_arm_config.cameras="{top: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}}" \
+  --teleop.type=bi_so_leader \
+  --teleop.left_arm_config.port=/dev/ttyACM0 \
+  --teleop.right_arm_config.port=/dev/ttyACM2 \
+  --teleop.id=bimanual_leader \
+  --display_data=true \
+  --dataset.repo_id=hydropony/bimanual_banana_1cam \
+  --dataset.num_episodes=20 \
+  --dataset.single_task="Pass a banana from one arm to the other" \
+  --dataset.push_to_hub=false \
+  --resume=true
+
+# record bottle
+lerobot-record \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM1 \
+  --robot.right_arm_config.port=/dev/ttyACM3 \
+  --robot.id=bimanual_follower \
+  --robot.left_arm_config.cameras="{wrist: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}, top: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}}" \
+  --teleop.type=bi_so_leader \
+  --teleop.left_arm_config.port=/dev/ttyACM0 \
+  --teleop.right_arm_config.port=/dev/ttyACM2 \
+  --teleop.id=bimanual_leader \
+  --display_data=true \
+  --dataset.repo_id=hydropony/bimanual_bottle_2cam \
+  --dataset.num_episodes=10 \
+  --dataset.single_task="Pass a banana from one arm to the other" \
+  --dataset.push_to_hub=false
+
+
+
+
+# Test "put block into a cup"
+lerobot-record \
+  --robot.type=so101_follower \
+  --robot.port=/dev/ttyACM3 \
+  --robot.id=follower_arm_black \
+  --robot.cameras="{ up: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}, black: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}}" \
+  --display_data=true \
+  --dataset.repo_id=hydropony/eval_act_test1 \
+  --dataset.num_episodes=5 \
+  --dataset.single_task="Grab the wooden block and lift it in the air" \
+  --policy.path=pretrained_model \
+  --dataset.push_to_hub=false
+
+# Remove 2 cameras, keep only the top camera
+lerobot-edit-dataset \
+  --repo_id=hydropony/bimanual_task \
+  --new_repo_id=hydropony/bimanual_task_1cam \
+  --operation.type=remove_feature \
+  --operation.feature_names="['observation.images.blue_wrist', 'observation.images.black_wrist']"
+
+# Remove 2 cameras, keep only the top camera
+lerobot-edit-dataset \
+  --repo_id=hydropony/bottle_2cam \
+  --new_repo_id=hydropony/bottle_1cam \
+  --operation.type=remove_feature \
+  --operation.feature_names="['observation.images.left_wrist']"
+
+# upload dataset manually
+huggingface-cli upload hydropony/bimanual_banana_1cam ~/.cache/huggingface/lerobot/hydropony/bimanual_banana_1cam --repo-type dataset
+
+# train 1cam multipos
+lerobot-train \
+  --dataset.repo_id=hydropony/bimanual_banana_1cam_multipos \
+  --policy.type=act \
+  --output_dir=outputs/train/bimanual_banana_1cam_multipos_bigbatch \
+  --job_name=job_bimanual_banana_1cam_multipos \
+  --policy.device=cuda \
+  --policy.use_amp=true \
+  --batch_size=64 \
+  --steps=80000 \
+  --save_freq=1000 \
+  --log_freq=100 \
+  --wandb.enable=true \
+  --policy.repo_id=hydropony/bimanual_banana_1cam_multipos_bigbatch
+
+# train 1cam multipos v2 
+lerobot-train \
+  --dataset.repo_id hydropony/bimanual_banana_1cam_multipos \
+  --policy.type act \
+  --policy.device cuda \
+  --policy.use_amp True \
+  --batch_size 8 \
+  --num_workers 4 \
+  --steps 80000 \
+  --eval_freq 2000 \
+  --save_freq 2000 \
+  --log_freq 50 \
+  --dataset.image_transforms.enable True \
+  --dataset.image_transforms.max_num_transforms 3 \
+  --policy.use_vae True \
+  --policy.kl_weight 10 \
+  --policy.optimizer_lr_backbone 1e-5 \
+  --output_dir outputs/train/bimanual_banana_1cam_multipos \
+  --wandb.enable True \
+  --policy.push_to_hub=false
+
+# train 2cam bottle
+lerobot-train \
+  --dataset.repo_id hydropony/bottle_2cam \
+  --policy.type act \
+  --policy.device cuda \
+  --policy.use_amp True \
+  --batch_size 8 \
+  --num_workers 4 \
+  --steps 80000 \
+  --eval_freq 2000 \
+  --save_freq 2000 \
+  --log_freq 50 \
+  --dataset.image_transforms.enable True \
+  --dataset.image_transforms.max_num_transforms 3 \
+  --policy.use_vae True \
+  --policy.kl_weight 10 \
+  --policy.optimizer_lr_backbone 1e-5 \
+  --output_dir outputs/train/bottle_2cam \
+  --wandb.enable True \
+  --policy.push_to_hub=false
+
+# train 1cam bottle
+lerobot-train \
+  --dataset.repo_id hydropony/bottle_1cam \
+  --policy.type act \
+  --policy.device cuda \
+  --policy.use_amp True \
+  --batch_size 8 \
+  --num_workers 4 \
+  --steps 80000 \
+  --eval_freq 2000 \
+  --save_freq 2000 \
+  --log_freq 50 \
+  --dataset.image_transforms.enable True \
+  --dataset.image_transforms.max_num_transforms 3 \
+  --policy.use_vae True \
+  --policy.kl_weight 10 \
+  --policy.optimizer_lr_backbone 1e-5 \
+  --output_dir outputs/train/bottle_1cam \
+  --wandb.enable True \
+  --policy.push_to_hub False \
+  --resume True \
+  --config_path /root/outputs/train/bottle_1cam/checkpoints/last/pretrained_model/train_config.json
+
+# train 1cam old single pos banana
+lerobot-train \
+  --dataset.repo_id hydropony/bimanual_banana_1cam \
+  --policy.type act \
+  --policy.device cuda \
+  --policy.use_amp True \
+  --batch_size 8 \
+  --num_workers 4 \
+  --steps 80000 \
+  --eval_freq 2000 \
+  --save_freq 2000 \
+  --log_freq 50 \
+  --policy.use_vae True \
+  --policy.kl_weight 10 \
+  --policy.optimizer_lr_backbone 1e-5 \
+  --output_dir outputs/train/bottle_1cam_1pos_march \
+  --wandb.enable True \
+  --policy.push_to_hub False
+
+
+# train bottle
+lerobot-train \
+  --dataset.repo_id=hydropony/bimanual_bottle_2cam \
+  --policy.type=act \
+  --output_dir=outputs/train/bimanual_bottle_2cam \
+  --job_name=job_bimanual_bottle_2cam \
+  --policy.device=cuda \
+  --policy.use_amp=true \
+  --batch_size=64 \
+  --steps=80000 \
+  --save_freq=1000 \
+  --log_freq=100 \  
+  --wandb.enable=true \
+  --policy.repo_id=hydropony/bimanual_bottle_2cam
+
+# inference 1cam
+lerobot-record \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM1 \
+  --robot.right_arm_config.port=/dev/ttyACM3 \
+  --robot.id=bimanual_follower \
+  --robot.left_arm_config.cameras="{ top: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}}" \
+  --display_data=true \
+  --dataset.repo_id=hydropony/eval_bimanual_banana_1cam \
+  --dataset.push_to_hub=false \
+  --dataset.num_episodes=10 \
+  --dataset.single_task="Pass a banana from one arm to the other" \
+  --policy.path=model_banana_1cam_1pos \
+  --policy.device=cuda
+
+# inference 1cam multipos
+lerobot-record \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM1 \
+  --robot.right_arm_config.port=/dev/ttyACM3 \
+  --robot.id=bimanual_follower \
+  --robot.left_arm_config.cameras="{ top: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}}" \
+  --display_data=true \
+  --dataset.repo_id=hydropony/eval_bimanual_banana_multipos \
+  --dataset.push_to_hub=false \
+  --dataset.num_episodes=10 \
+  --dataset.single_task="Pass a banana from one arm to the other" \
+  --policy.path=model_banana_1cam_multipos \
+  --policy.device=cuda
+
+# inference 1cam bottle
+lerobot-record \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM2 \
+  --robot.right_arm_config.port=/dev/ttyACM1 \
+  --robot.id=bimanual_follower \
+  --robot.left_arm_config.cameras="{ top: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}}" \
+  --display_data=true \
+  --dataset.repo_id=hydropony/eval_bottle_1cam \
+  --dataset.push_to_hub=false \
+  --dataset.num_episodes=10 \
+  --policy.path=bottle_1cam/pretrained_model \
+  --dataset.single_task="Open a bottle cap" \
+  --policy.device=cuda \
+  --teleop.type=bi_so_leader \
+  --teleop.left_arm_config.port=/dev/ttyACM3 \
+  --teleop.right_arm_config.port=/dev/ttyACM0 \
+  --teleop.id=bimanual_leader
+
+# inference 2cam bottle
+lerobot-record \
+  --robot.type=bi_so_follower \
+  --robot.left_arm_config.port=/dev/ttyACM2 \
+  --robot.right_arm_config.port=/dev/ttyACM1 \
+  --robot.id=bimanual_follower \
+  --robot.left_arm_config.cameras="{ top: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}, wrist: {type: opencv, index_or_path: /dev/video4, width: 640, height: 480, fps: 30}}" \
+  --dataset.repo_id=hydropony/eval_bottle_2cam \
+  --dataset.push_to_hub=false \
+  --dataset.num_episodes=10 \
+  --policy.path=bottle_2cam \
+  --dataset.single_task="Open a bottle cap" \
+  --policy.device=cuda \
+  --teleop.type=bi_so_leader \
+  --teleop.left_arm_config.port=/dev/ttyACM3 \
+  --teleop.right_arm_config.port=/dev/ttyACM0 \
+  --teleop.id=bimanual_leader
+
+# inference 1cam multipos night version
+lerobot-record \
+--robot.type=bi_so_follower \
+--robot.left_arm_config.port=/dev/ttyACM2 \
+--robot.right_arm_config.port=/dev/ttyACM1 \
+--robot.id=bimanual_follower \
+--robot.left_arm_config.cameras="{ top: {type: opencv, index_or_path: /dev/video2, width: 640, height: 480, fps: 30}}" \
+--dataset.repo_id=hydropony/eval_banana_night \
+--dataset.push_to_hub=false \
+--dataset.num_episodes=10 \
+--policy.path=model_banana_1cam_multipos_new \
+--dataset.single_task="Open a bottle cap" \
+--policy.device=cuda \
+--teleop.type=bi_so_leader \
+--teleop.left_arm_config.port=/dev/ttyACM3 \
+--teleop.right_arm_config.port=/dev/ttyACM0 \
+--teleop.id=bimanual_leader
+
+  
+
+# save a dataset manually
+huggingface-cli upload hydropony/bottle_2cam \
+  ~/.cache/huggingface/lerobot/hydropony/bimanual_bottle_2cam \
+  --repo-type dataset
+
+
+ssh root@95.216.229.229
